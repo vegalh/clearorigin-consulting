@@ -103,7 +103,7 @@ describe('resolveLocalWindowsForDate', () => {
 describe('generateAvailableSlots', () => {
   const now = new Date('2026-02-20T00:00:00Z');
 
-  it('generates slots on a 15-minute grid that fit entirely inside the window', () => {
+  it('generates slots on a 30-minute grid that fit entirely inside the window', () => {
     const slots = generateAvailableSlots({
       instructor,
       sessionType: thirtyMinSession,
@@ -118,8 +118,8 @@ describe('generateAvailableSlots', () => {
     const windowEnd = zonedWallTimeToUtc('2026-03-02', '12:00', instructor.timezone).getTime();
     const mondaySlots = slots.filter((s) => new Date(s.startUtc).getTime() >= windowStart && new Date(s.startUtc).getTime() < windowEnd);
 
-    // 3 hour window, 30 min session, 15 min grid => starts at :00,:15,:30,:45... last start must leave room for 30 min.
-    expect(mondaySlots.length).toBe(11);
+    // 3 hour window, 30 min session, 30 min grid => starts at 9:00, 9:30 … 11:30.
+    expect(mondaySlots.length).toBe(6);
     expect(mondaySlots[0].startUtc).toBe(new Date(windowStart).toISOString());
     const lastSlot = mondaySlots[mondaySlots.length - 1];
     expect(new Date(lastSlot.endUtc).getTime()).toBeLessThanOrEqual(windowEnd);

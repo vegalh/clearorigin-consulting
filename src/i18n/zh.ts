@@ -120,6 +120,7 @@ export const zh: Messages = {
     portraitLabel: (name) => `${name}的插画占位头像`,
   },
   slots: {
+    lessonLength: (minutes) => `以下每个时间为一节 ${minutes} 分钟的课程。`,
     none: '这个课程类型目前没有空档。可以换一个时长，或稍后再来看看。',
   },
   progress: {

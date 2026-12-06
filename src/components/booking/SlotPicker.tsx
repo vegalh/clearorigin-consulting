@@ -53,6 +53,8 @@ export function SlotPicker({ slots, timezone, selected, onSelect }: SlotPickerPr
   }
 
   const activeGroup = dayGroups.find((g) => g.dateStr === activeDate) ?? dayGroups[0];
+  const first = activeGroup.slots[0];
+  const lessonMinutes = Math.round((new Date(first.endUtc).getTime() - new Date(first.startUtc).getTime()) / 60_000);
 
   return (
     <div className="space-y-5">
@@ -80,7 +82,8 @@ export function SlotPicker({ slots, timezone, selected, onSelect }: SlotPickerPr
         })}
       </div>
 
-      <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+      <p className="text-xs text-co-muted">{m.slots.lessonLength(lessonMinutes)}</p>
+      <div className="slot-grid grid grid-cols-2 gap-2 sm:grid-cols-3">
         {activeGroup.slots.map((slot) => {
           const isSelected = selected?.startUtc === slot.startUtc;
           return (
@@ -88,13 +91,13 @@ export function SlotPicker({ slots, timezone, selected, onSelect }: SlotPickerPr
               key={slot.startUtc}
               type="button"
               onClick={() => onSelect(slot)}
-              className={`rounded-co-sm border px-3 py-2 text-sm font-medium transition-colors ${
+              className={`rounded-co-sm border px-2 py-2 text-xs font-medium leading-snug tabular-nums transition-colors sm:text-sm ${
                 isSelected
                   ? 'border-co-orange-dark bg-co-orange-dark text-white'
                   : 'border-co-line bg-co-paper text-co-ink hover:border-co-orange-dark'
               }`}
             >
-              {fmt.time(slot.startUtc, timezone)}
+              {fmt.timeRange(slot.startUtc, slot.endUtc, timezone)}
             </button>
           );
         })}
