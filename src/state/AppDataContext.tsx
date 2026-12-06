@@ -34,6 +34,7 @@ import {
 import { createMockPaymentProvider } from '@/services/payments/mockPaymentProvider';
 import type { SimulatedOutcome } from '@/services/payments/types';
 import { browserTimezone } from '@/lib/dates/format';
+import { clearPendingReferral, pendingReferralCode } from '@/services/referralStorage';
 
 /** Simulated provider round-trip. Long enough to show a "processing" state, short enough not to drag. */
 const MOCK_PAYMENT_DELAY_MS = 900;
@@ -51,7 +52,8 @@ export interface AppDataContextValue {
   currentStudentId: string | null;
   /** The signed-in instructor (null otherwise). */
   currentInstructorId: string | null;
-  signInStudent: (input: { email: string; fullName?: string }) => ActionResult;
+  /** `referralCode` is typed on the sign-in form; otherwise a code remembered from a `?ref=` link is used. */
+  signInStudent: (input: { email: string; fullName?: string; referralCode?: string }) => ActionResult;
   signInInstructor: (email: string) => ActionResult;
   /** One-click demo accounts, standing in until email verification exists. */
   signInAs: (role: DemoRole, userId: string) => void;
@@ -89,6 +91,19 @@ export interface AppDataContextValue {
 const AppDataContext = createContext<AppDataContextValue | null>(null);
 
 export const SESSION_STORAGE_KEY = 'clearorigin-booking-prototype:session';
+/**
+ * Register (or sign in) a student, applying a referral code. A typed code that
+ * is invalid is an error; a remembered link code that is invalid is dropped so
+ * it never blocks signing in or checking out.
+ */
+function registerWithReferral(data: AppData, input: { email: string; fullName?: string; referralCode?: string }) {
+  const typed = input.referralCode?.trim();
+  const remembered = typed ? null : pendingReferralCode();
+  let result = signInOrRegisterStudent(data, { ...input, referralCode: typed || remembered || undefined });
+  if (!result.ok && remembered) result = signInOrRegisterStudent(data, { ...input, referralCode: undefined });
+  if (result.ok && (result.created || remembered)) clearPendingReferral();
+  return result;
+}
 
 function loadSession(data: AppData): Session | null {
   try {
@@ -188,7 +203,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
 
   const signInStudent = useCallback<AppDataContextValue['signInStudent']>(
     (input) => {
-      const result = signInOrRegisterStudent(dataRef.current, input);
+      const result = registerWithReferral(dataRef.current, input);
       if (!result.ok) return result;
       commit(result.data);
       setSession({ role: 'student', userId: result.studentId });
@@ -231,7 +246,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       if (session?.role === 'instructor') return { ok: false, reason: 'Instructor accounts cannot book lessons.' };
       let studentId = currentStudentId;
       if (!studentId) {
-        const account = signInOrRegisterStudent(dataRef.current, { email: input.contact.email, fullName: input.contact.fullName });
+        const account = registerWithReferral(dataRef.current, { email: input.contact.email, fullName: input.contact.fullName });
         if (!account.ok) return account;
         commit(account.data);
         studentId = account.studentId;

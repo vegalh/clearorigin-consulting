@@ -3,6 +3,7 @@ import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { GraduationCap, Presentation } from 'lucide-react';
 import type { DemoRole } from '@/types';
 import { useAppData } from '@/state/AppDataContext';
+import { pendingReferralCode } from '@/services/referralStorage';
 import { useI18n } from '@/i18n/useI18n';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
@@ -23,6 +24,7 @@ export function LoginPage() {
   const [role, setRole] = useState<DemoRole>(params.get('role') === 'instructor' ? 'instructor' : 'student');
   const [email, setEmail] = useState('');
   const [fullName, setFullName] = useState('');
+  const [referralCode, setReferralCode] = useState(() => params.get('ref') ?? pendingReferralCode() ?? '');
   const [error, setError] = useState<string | null>(null);
 
   // Only follow in-app paths for the post-sign-in redirect.
@@ -34,7 +36,7 @@ export function LoginPage() {
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    const result = role === 'student' ? signInStudent({ email, fullName }) : signInInstructor(email);
+    const result = role === 'student' ? signInStudent({ email, fullName, referralCode }) : signInInstructor(email);
     if (result.ok) navigate(destination(role), { replace: true });
     else setError(role === 'instructor' ? m.login.unknownInstructor : loc.reason(result.reason));
   };
@@ -103,6 +105,21 @@ export function LoginPage() {
                 onChange={(e) => setFullName(e.target.value)}
                 className={`${inputClass} mt-1 w-full`}
               />
+            </div>
+          )}
+          {role === 'student' && (
+            <div>
+              <label htmlFor="login-referral" className="text-xs font-medium text-co-muted">
+                {m.login.referralLabel}
+              </label>
+              <input
+                id="login-referral"
+                autoComplete="off"
+                value={referralCode}
+                onChange={(e) => setReferralCode(e.target.value)}
+                className={`${inputClass} mt-1 w-full uppercase`}
+              />
+              <p className="mt-1 text-xs text-co-muted">{m.login.referralHelp}</p>
             </div>
           )}
           {error && (

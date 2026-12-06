@@ -80,7 +80,7 @@ export function HomePage() {
             {m.home.seeAll}
           </ButtonLink>
         </div>
-        <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {data.instructors.map((instructor) => (
             <Card key={instructor.id} className="flex flex-col gap-3">
               <Portrait instructor={instructor} size="md" />
@@ -97,7 +97,7 @@ export function HomePage() {
             </Card>
           ))}
         </div>
-        <p className="mt-3 text-xs text-co-muted">{m.common.fictionalInstructors}</p>
+        <p className="mt-3 text-xs text-co-muted">{m.common.fullProfilesSoon}</p>
       </section>
 
       <section className="mt-14 grid grid-cols-1 gap-6 rounded-co-lg border border-co-line bg-co-paper p-6 sm:mt-20 sm:p-8 lg:grid-cols-[1.4fr_1fr]">

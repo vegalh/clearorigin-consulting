@@ -2,7 +2,8 @@ import type { CourseCategory } from '@/types';
 import { useAppData } from '@/state/AppDataContext';
 import { useI18n } from '@/i18n/useI18n';
 import { ButtonLink } from '@/components/ui/Button';
-import { DraftLabel } from '@/components/ui/Badge';
+import { Badge } from '@/components/ui/Badge';
+import { RewardsRules } from '@/components/booking/RewardsRules';
 import { CourseCard } from '@/components/booking/CourseCard';
 
 const categories: CourseCategory[] = ['trial', 'single', 'package'];
@@ -17,7 +18,7 @@ export function CoursesPage() {
         <h1 className="font-serif text-2xl font-medium tracking-tight text-co-ink sm:text-3xl">{m.courses.title}</h1>
         <p className="mt-3 text-sm leading-relaxed text-co-muted">{m.courses.intro}</p>
         <div className="mt-3">
-          <DraftLabel>{m.courses.draftLabel}</DraftLabel>
+          <Badge>{m.common.lessonFormat}</Badge>
         </div>
       </div>
 
@@ -62,6 +63,10 @@ export function CoursesPage() {
           </section>
         );
       })}
+
+      <section className="mt-10 sm:mt-14" aria-labelledby="rewards-rules">
+        <RewardsRules headingId="rewards-rules" />
+      </section>
     </div>
   );
 }

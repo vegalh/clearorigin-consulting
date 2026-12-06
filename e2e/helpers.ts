@@ -25,10 +25,10 @@ export async function scheduleWith(page: Page, instructorName: string) {
   await expect(page.getByRole('heading', { name: 'Tell us about the learner' })).toBeVisible();
 }
 
-/** Course → Schedule → Details for the trial lesson with Maya, ending on the Payment step. */
+/** Course → Schedule → Details for the trial lesson with Amy, ending on the Payment step. */
 export async function reachTrialCheckout(page: Page) {
   await page.goto('/book?course=trial-lesson');
-  await scheduleWith(page, 'Maya Chen');
+  await scheduleWith(page, 'Amy');
   await fillSelfDetails(page);
   await page.getByRole('button', { name: 'Continue to payment' }).click();
   await expect(page.getByRole('heading', { name: 'Review and pay' })).toBeVisible();
@@ -42,7 +42,7 @@ export async function signInAsStudent(page: Page, name = 'Alex Johnson') {
   await expect(page).toHaveURL(/\/bookings$/);
 }
 
-export async function signInAsInstructor(page: Page, name = 'Maya Chen') {
+export async function signInAsInstructor(page: Page, name = 'Amy') {
   await page.goto('/login?role=instructor');
   await page.getByRole('button', { name: `Continue as ${name} (demo instructor)` }).click();
   await expect(page).toHaveURL(/\/instructor\/dashboard$/);

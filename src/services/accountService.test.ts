@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createSeedData } from '@/data/seed';
+import { referralCodeFor } from '@/lib/checkout';
 import { findInstructorByEmail, signInOrRegisterStudent, updateStudentProfile } from './accountService';
 
 const data = createSeedData(new Date('2026-11-04T12:00:00Z'));
@@ -25,8 +26,30 @@ describe('accountService', () => {
   });
 
   it('only matches pre-provisioned instructor accounts', () => {
-    expect(findInstructorByEmail(data, 'MAYA.CHEN@instructors.example.com')?.id).toBe('maya-chen');
+    expect(findInstructorByEmail(data, 'AMY@instructors.example.com')?.id).toBe('amy');
     expect(findInstructorByEmail(data, 'alex.johnson@example.com')).toBeUndefined();
+  });
+
+  it('links a new account to a referrer whose code is active', () => {
+    const code = referralCodeFor('student-alex'); // Alex has a paid purchase
+    const result = signInOrRegisterStudent(data, { email: 'friend@example.com', referralCode: code.toLowerCase() });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.data.students.find((s) => s.id === result.studentId)?.referredByStudentId).toBe('student-alex');
+  });
+
+  it('rejects unknown codes and codes whose owner has not made a paid purchase', () => {
+    expect(signInOrRegisterStudent(data, { email: 'a@example.com', referralCode: 'CO-NOPE00' }).ok).toBe(false);
+    const withNewcomer = signInOrRegisterStudent(data, { email: 'newcomer@example.com' });
+    if (!withNewcomer.ok) throw new Error('setup');
+    const inactive = signInOrRegisterStudent(withNewcomer.data, { email: 'b@example.com', referralCode: referralCodeFor(withNewcomer.studentId) });
+    expect(inactive.ok).toBe(false);
+    if (!inactive.ok) expect(inactive.reason).toMatch(/not active yet/);
+  });
+
+  it('ignores a referral code when signing in to an existing account', () => {
+    const result = signInOrRegisterStudent(data, { email: 'jordan.lee@example.com', referralCode: 'CO-NOPE00' });
+    expect(result.ok && result.created).toBe(false);
   });
 
   it('updates a profile but refuses an email used by another account', () => {

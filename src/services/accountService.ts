@@ -1,4 +1,5 @@
 import type { AppData, Instructor, Student } from '@/types';
+import { findStudentIdByReferralCode, hasPaidPurchase } from '@/lib/checkout/rewards';
 
 /**
  * Prototype accounts: sign-in is by email only (no password and no email
@@ -20,18 +21,36 @@ export function findInstructorByEmail(data: AppData, email: string): Instructor 
   return data.instructors.find((i) => i.email && normalize(i.email) === normalize(email));
 }
 
-/** Sign in an existing student by email, or create a new student account for a new email. */
-export function signInOrRegisterStudent(data: AppData, input: { email: string; fullName?: string }): AccountResult<{ studentId: string; created: boolean }> {
+/**
+ * Sign in an existing student by email, or create a new student account for a
+ * new email. A referral code only applies when the account is created, and
+ * only once its owner has completed a paid purchase.
+ */
+export function signInOrRegisterStudent(
+  data: AppData,
+  input: { email: string; fullName?: string; referralCode?: string },
+  now: Date = new Date(),
+): AccountResult<{ studentId: string; created: boolean }> {
   const email = input.email.trim();
   if (!EMAIL_PATTERN.test(email)) return { ok: false, reason: 'Please enter a valid email address.' };
 
   const existing = findStudentByEmail(data, email);
   if (existing) return { ok: true, data, studentId: existing.id, created: false };
 
+  let referredByStudentId: string | undefined;
+  if (input.referralCode?.trim()) {
+    referredByStudentId = findStudentIdByReferralCode(data, input.referralCode);
+    if (!referredByStudentId) return { ok: false, reason: 'That referral code was not found.' };
+    if (!hasPaidPurchase(data, referredByStudentId)) {
+      return { ok: false, reason: 'That referral code is not active yet: its owner has not made a paid purchase.' };
+    }
+  }
+
   const student: Student = {
     id: `student-${crypto.randomUUID()}`,
     fullName: input.fullName?.trim() || email.split('@')[0],
     email,
+    ...(referredByStudentId ? { referredByStudentId, referredAt: now.toISOString() } : {}),
   };
   return { ok: true, data: { ...data, students: [...data.students, student] }, studentId: student.id, created: true };
 }

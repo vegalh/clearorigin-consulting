@@ -14,10 +14,10 @@ describe('createSeedData', () => {
     );
   });
 
-  it('seeds 3-4 instructors, several session types, and at least one blocked date', () => {
+  it('seeds the three ClearOrigin teachers with photos, several session types, and at least one blocked date', () => {
     const data = createSeedData(referenceDate);
-    expect(data.instructors.length).toBeGreaterThanOrEqual(3);
-    expect(data.instructors.length).toBeLessThanOrEqual(4);
+    expect(data.instructors.map((i) => i.name)).toEqual(['Amy', 'Dan', 'Nora']);
+    expect(data.instructors.every((i) => i.photoUrl?.endsWith(`instructors/${i.id}.jpg`) && !i.isDemo)).toBe(true);
     expect(data.sessionTypes.length).toBeGreaterThanOrEqual(3);
     expect(data.availabilityExceptions.some((e) => e.type === 'blocked_day')).toBe(true);
   });
@@ -32,16 +32,16 @@ describe('createSeedData', () => {
 
   it('produces at least one fully booked slot: the extra-hours exception leaves zero openings', () => {
     const data = createSeedData(referenceDate);
-    const liang = data.instructors.find((i) => i.id === 'liang-wu')!;
-    const conversationPractice = data.sessionTypes.find((s) => s.id === 'conversation-practice')!;
+    const dan = data.instructors.find((i) => i.id === 'dan')!;
+    const lesson25 = data.sessionTypes.find((s) => s.id === 'lesson-25')!;
     const extraHoursException = data.availabilityExceptions.find(
-      (e) => e.instructorId === 'liang-wu' && e.type === 'extra_hours',
+      (e) => e.instructorId === 'dan' && e.type === 'extra_hours',
     )!;
     expect(extraHoursException).toBeDefined();
 
     const slots = generateAvailableSlots({
-      instructor: liang,
-      sessionType: conversationPractice,
+      instructor: dan,
+      sessionType: lesson25,
       recurringRules: data.recurringAvailability,
       exceptions: data.availabilityExceptions,
       existingBookings: data.bookings,
@@ -49,18 +49,18 @@ describe('createSeedData', () => {
     });
 
     const slotsOnExceptionDate = slots.filter(
-      (slot) => localDateString(new Date(slot.startUtc), liang.timezone) === extraHoursException.date,
+      (slot) => localDateString(new Date(slot.startUtc), dan.timezone) === extraHoursException.date,
     );
     expect(slotsOnExceptionDate.length).toBe(0);
   });
 
-  it('does not generate any slot during the blocked_day exception for Maya Chen', () => {
+  it('does not generate any slot during the blocked_day exception for Amy', () => {
     const data = createSeedData(referenceDate);
-    const maya = data.instructors.find((i) => i.id === 'maya-chen')!;
-    const blockedDay = data.availabilityExceptions.find((e) => e.instructorId === 'maya-chen' && e.type === 'blocked_day')!;
+    const amy = data.instructors.find((i) => i.id === 'amy')!;
+    const blockedDay = data.availabilityExceptions.find((e) => e.instructorId === 'amy' && e.type === 'blocked_day')!;
 
     const slots = generateAvailableSlots({
-      instructor: maya,
+      instructor: amy,
       sessionType: data.sessionTypes[0],
       recurringRules: data.recurringAvailability,
       exceptions: data.availabilityExceptions,
@@ -69,7 +69,7 @@ describe('createSeedData', () => {
     });
 
     const slotsOnBlockedDate = slots.filter(
-      (slot) => localDateString(new Date(slot.startUtc), maya.timezone) === blockedDay.date,
+      (slot) => localDateString(new Date(slot.startUtc), amy.timezone) === blockedDay.date,
     );
     expect(slotsOnBlockedDate.length).toBe(0);
   });

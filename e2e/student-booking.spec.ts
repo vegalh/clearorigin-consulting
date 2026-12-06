@@ -10,14 +10,14 @@ test.describe('Student booking flow', () => {
     await expect(page).toHaveURL(/\/book\?course=trial-lesson/);
     await expect(page.getByRole('heading', { name: 'Choose an instructor and time' })).toBeVisible();
 
-    await scheduleWith(page, 'Maya Chen');
+    await scheduleWith(page, 'Amy');
     await fillSelfDetails(page);
     await page.getByRole('button', { name: 'Continue to payment' }).click();
 
     await expect(page).toHaveURL(/\/book\/checkout\//);
     await expect(page.getByText('Your meeting link will be available after confirmation.')).toBeVisible();
     await expect(page.getByText('Card payment — Demo')).toBeVisible();
-    await page.getByRole('button', { name: /Pay \$15\.00 USD \(simulated\)/ }).click();
+    await page.getByRole('button', { name: /Pay \$3\.99 USD \(simulated\)/ }).click();
 
     await expect(page).toHaveURL(/\/booking\/success\//);
     await expect(page.getByRole('heading', { name: "You're all set." })).toBeVisible();
@@ -29,7 +29,7 @@ test.describe('Student booking flow', () => {
     await page.getByRole('link', { name: 'View my bookings' }).click();
     await expect(page).toHaveURL(/\/bookings$/);
     await expect(page.getByRole('heading', { name: 'My Learning Space' })).toBeVisible();
-    await expect(page.getByText('Trial Lesson with Maya Chen')).toBeVisible();
+    await expect(page.getByText('Trial Lesson with Amy')).toBeVisible();
   });
 
   test('instructor profile -> course & time -> details', async ({ page }) => {
@@ -38,20 +38,20 @@ test.describe('Student booking flow', () => {
 
     await page.getByRole('link', { name: /view profile & book/i }).first().click();
     await expect(page.getByRole('heading', { level: 2, name: '1. Choose a course' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Qualifications' })).toBeVisible();
+    await expect(page.getByRole('img', { name: 'Amy' })).toBeVisible(); // the real photo
     await expect(page.getByText('Intro video placeholder')).toBeVisible();
 
-    await page.getByRole('button', { name: /45-minute Lesson/ }).click();
+    await page.getByRole('button', { name: /Single Lesson/ }).click();
     await pickFirstTime(page);
     await page.getByRole('button', { name: 'Continue to details' }).click();
 
-    await expect(page).toHaveURL(/\/book\?.*course=lesson-45.*step=details/);
+    await expect(page).toHaveURL(/\/book\?.*course=lesson-25.*step=details/);
     await expect(page.getByRole('heading', { name: 'Tell us about the learner' })).toBeVisible();
   });
 
   test('details step validates required learner information', async ({ page }) => {
-    await page.goto('/book?course=lesson-30');
-    await scheduleWith(page, 'Maya Chen');
+    await page.goto('/book?course=lesson-25');
+    await scheduleWith(page, 'Amy');
     await page.getByLabel('Full name').fill('');
     await page.getByRole('button', { name: 'Continue to payment' }).click();
     await expect(page.getByText('Please enter your full name.')).toBeVisible();
@@ -60,21 +60,17 @@ test.describe('Student booking flow', () => {
     await expect(page).toHaveURL(/step=details/);
   });
 
-  test('language filter narrows the instructor list', async ({ page }) => {
+  test('lists the three teachers with their photos, and the language filter works', async ({ page }) => {
     await page.goto('/instructors');
-    const countText = await page.locator('text=/\\d+ instructors? available/').textContent();
-    const totalCount = Number(countText?.match(/\d+/)?.[0]);
-    expect(totalCount).toBeGreaterThan(0);
-
+    await expect(page.getByText('3 teachers available')).toBeVisible();
+    for (const name of ['Amy', 'Dan', 'Nora']) {
+      const img = page.getByRole('img', { name, exact: true });
+      await expect(img).toBeVisible();
+      expect(await img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
+    }
     await page.getByLabel('Language', { exact: true }).selectOption('Mandarin');
-    await expect(page.locator('text=/\\d+ instructors? available/')).toBeVisible();
-    const filteredText = await page.locator('text=/\\d+ instructors? available/').textContent();
-    const filteredCount = Number(filteredText?.match(/\d+/)?.[0]);
-    expect(filteredCount).toBeGreaterThan(0);
-    expect(filteredCount).toBeLessThanOrEqual(totalCount);
-
-    await page.getByLabel('Learner').selectOption('young_learners');
-    await expect(page.getByText('1 instructor available')).toBeVisible();
-    await expect(page.getByText('Liang Wu')).toBeVisible();
+    await expect(page.getByText('3 teachers available')).toBeVisible();
+    // No teacher has learner-group profile data yet, so that filter is hidden.
+    await expect(page.getByLabel('Learner')).toHaveCount(0);
   });
 });

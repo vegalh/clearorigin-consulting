@@ -7,13 +7,13 @@ async function signInAsStudentAnyLang(page: Page) {
   await page.evaluate(() => localStorage.setItem('clearorigin-booking-prototype:session', JSON.stringify({ role: 'student', userId: 'student-alex' })));
 }
 async function signInAsInstructorAnyLang(page: Page) {
-  await page.evaluate(() => localStorage.setItem('clearorigin-booking-prototype:session', JSON.stringify({ role: 'instructor', userId: 'maya-chen' })));
+  await page.evaluate(() => localStorage.setItem('clearorigin-booking-prototype:session', JSON.stringify({ role: 'instructor', userId: 'amy' })));
 }
 
 test.describe('Demo reset & responsive layout', () => {
   test('reset demo data restores the original seeded bookings after a cancellation', async ({ page }) => {
     await signInAsStudent(page);
-    await expect(page.getByText('45-minute Lesson with Maya Chen')).toBeVisible();
+    await expect(page.getByText('Single Lesson with Amy')).toBeVisible();
 
     await page.getByRole('button', { name: 'Cancel session' }).click();
     await page.getByRole('button', { name: 'Confirm cancellation' }).click();
@@ -26,10 +26,10 @@ test.describe('Demo reset & responsive layout', () => {
     // Reset also signs out; the seeded booking is back once Alex signs in again.
     await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible();
     await signInAsStudent(page);
-    await expect(page.getByText('45-minute Lesson with Maya Chen')).toBeVisible();
+    await expect(page.getByText('Single Lesson with Amy')).toBeVisible();
   });
 
-  const publicPages = ['/', '/courses', '/instructors', '/instructors/maya-chen', '/book', '/book?course=trial-lesson&instructor=maya-chen', '/faq', '/login'];
+  const publicPages = ['/', '/courses', '/instructors', '/instructors/amy', '/book', '/book?course=trial-lesson&instructor=amy', '/faq', '/login'];
   const studentPages = ['/bookings', '/account'];
   const instructorPages = ['/instructor/dashboard', '/instructor/availability', '/account'];
 

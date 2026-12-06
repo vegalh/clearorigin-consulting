@@ -9,6 +9,7 @@ import { Select } from '@/components/ui/Select';
 import { inputClass } from '@/components/ui/fieldStyles';
 import { supportedTimezones } from '@/lib/dates/format';
 import { MeetingSettings } from '@/pages/InstructorAvailability/MeetingSettings';
+import { RewardsCard } from './RewardsCard';
 
 export function AccountPage() {
   const { data, session, role, currentStudentId, currentInstructorId, updateProfile, signOut, viewerTimezone, setViewerTimezone, setMeetingProvider } =
@@ -97,6 +98,8 @@ export function AccountPage() {
             </dl>
           )}
         </Card>
+
+        {student && <RewardsCard data={data} student={student} />}
 
         <Card>
           <h2 className="text-xs font-semibold uppercase tracking-wide text-co-sage-dark">{m.account.preferences}</h2>

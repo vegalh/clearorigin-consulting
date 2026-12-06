@@ -37,14 +37,14 @@ function nextLocalDateForWeekday(
 const demoStudents: Student[] = [
   { id: 'student-alex', fullName: 'Alex Johnson', email: 'alex.johnson@example.com' },
   // Jordan is a parent booking lessons for a child, so the learner profile carries only a first name.
-  { id: 'student-jordan', fullName: 'Jordan Lee', email: 'jordan.lee@example.com' },
+  // Jordan signed up with Alex's referral code, so Alex earns a voucher once Jordan has spent $100.
+  { id: 'student-jordan', fullName: 'Jordan Lee', email: 'jordan.lee@example.com', referredByStudentId: 'student-alex' },
 ];
 
 export const demoMeetingConfigurations: MeetingConfiguration[] = [
-  { instructorId: 'maya-chen', provider: 'zoom' },
-  { instructorId: 'david-okafor', provider: 'google_meet' },
-  { instructorId: 'priya-nandakumar', provider: 'google_meet' },
-  { instructorId: 'liang-wu', provider: 'zoom' },
+  { instructorId: 'amy', provider: 'zoom' },
+  { instructorId: 'dan', provider: 'google_meet' },
+  { instructorId: 'nora', provider: 'zoom' },
 ];
 
 const alexLearner: LearnerProfile = { name: 'Alex Johnson', bookedByGuardian: false, level: 'beginner', goal: 'everyday_conversation' };
@@ -104,45 +104,42 @@ function succeededPayment(order: Order): Payment {
  * bookings and exceptions instead of data that silently expires.
  */
 export function createSeedData(referenceDate: Date = new Date()): AppData {
-  const maya = getInstructorById('maya-chen')!;
-  const david = getInstructorById('david-okafor')!;
-  const priya = getInstructorById('priya-nandakumar')!;
-  const liang = getInstructorById('liang-wu')!;
+  const amy = getInstructorById('amy')!;
+  const dan = getInstructorById('dan')!;
+  const nora = getInstructorById('nora')!;
 
-  const lesson30 = getSessionTypeById('lesson-30')!;
-  const lesson45 = getSessionTypeById('lesson-45')!;
-  const lesson60 = getSessionTypeById('lesson-60')!;
-  const trial30 = getSessionTypeById('trial-30')!;
+  const lesson25 = getSessionTypeById('lesson-25')!;
+  const trial25 = getSessionTypeById('trial-25')!;
 
   // --- Availability exceptions -------------------------------------------------
-  const mayaBlockedDate = nextLocalDateForWeekday(referenceDate, maya.timezone, 4, 9); // a future Thursday
-  const priyaBlockedRangeDate = nextLocalDateForWeekday(referenceDate, priya.timezone, 2, 3); // a future Tuesday
-  const liangFullyBookedDate = nextLocalDateForWeekday(referenceDate, liang.timezone, 1, 5); // a future Monday (no recurring rule)
+  const amyBlockedDate = nextLocalDateForWeekday(referenceDate, amy.timezone, 4, 9); // a future Thursday
+  const noraBlockedRangeDate = nextLocalDateForWeekday(referenceDate, nora.timezone, 3, 3); // a future Wednesday
+  const danFullyBookedDate = nextLocalDateForWeekday(referenceDate, dan.timezone, 1, 5); // a future Monday (no recurring rule)
 
   const availabilityExceptions: AvailabilityException[] = [
     {
-      id: 'exc-maya-blocked-day',
-      instructorId: maya.id,
-      date: mayaBlockedDate,
+      id: 'exc-amy-blocked-day',
+      instructorId: amy.id,
+      date: amyBlockedDate,
       type: 'blocked_day',
       note: 'Out of office (demo exception).',
     },
     {
-      id: 'exc-priya-blocked-range',
-      instructorId: priya.id,
-      date: priyaBlockedRangeDate,
+      id: 'exc-nora-blocked-range',
+      instructorId: nora.id,
+      date: noraBlockedRangeDate,
       type: 'blocked_range',
-      startTime: '11:00',
-      endTime: '12:00',
+      startTime: '10:00',
+      endTime: '11:00',
       note: 'Holding this hour for admin work (demo exception).',
     },
     {
-      id: 'exc-liang-extra-hours',
-      instructorId: liang.id,
-      date: liangFullyBookedDate,
+      id: 'exc-dan-extra-hours',
+      instructorId: dan.id,
+      date: danFullyBookedDate,
       type: 'extra_hours',
       startTime: '19:00',
-      endTime: '19:30',
+      endTime: '19:25',
       note: 'One-off evening slot (demo exception).',
     },
   ];
@@ -152,23 +149,26 @@ export function createSeedData(referenceDate: Date = new Date()): AppData {
   const payments: Payment[] = [];
   const nowIso = referenceDate.toISOString();
 
-  // --- Upcoming booking #1: Maya Chen / 45-minute lesson, paid with a package credit ---
-  const mayaSlots = generateAvailableSlots({
-    instructor: maya,
-    sessionType: lesson45,
-    recurringRules: demoRecurringAvailability,
-    exceptions: availabilityExceptions,
-    existingBookings: bookings,
-    now: referenceDate,
-  }).filter((slot) => new Date(slot.startUtc).getTime() >= referenceDate.getTime() + MIN_LEAD_MS);
-  if (mayaSlots[2]) {
-    const result = confirmBooking({
-      instructor: maya,
-      sessionType: lesson45,
+  const upcomingSlots = (instructor: typeof amy, sessionType: typeof lesson25) =>
+    generateAvailableSlots({
+      instructor,
+      sessionType,
       recurringRules: demoRecurringAvailability,
       exceptions: availabilityExceptions,
       existingBookings: bookings,
-      slot: mayaSlots[2],
+      now: referenceDate,
+    }).filter((slot) => new Date(slot.startUtc).getTime() >= referenceDate.getTime() + MIN_LEAD_MS);
+
+  // --- Upcoming booking #1: Amy / 25-minute lesson, paid with a package credit ---
+  const amySlots = upcomingSlots(amy, lesson25);
+  if (amySlots[2]) {
+    const result = confirmBooking({
+      instructor: amy,
+      sessionType: lesson25,
+      recurringRules: demoRecurringAvailability,
+      exceptions: availabilityExceptions,
+      existingBookings: bookings,
+      slot: amySlots[2],
       studentId: 'student-alex',
       meetingProvider: 'zoom',
       studentNotes: 'Would like to practice ordering food and small talk.',
@@ -177,71 +177,65 @@ export function createSeedData(referenceDate: Date = new Date()): AppData {
     if (result.ok) {
       bookings.push({
         ...result.booking,
-        ...v3Fields('lesson-45', 'zoom', alexLearner, nowIso),
+        ...v3Fields('lesson-25', 'zoom', alexLearner, nowIso),
         paymentMode: 'package_credit',
-        packageBalanceId: 'balance-alex-5x45',
+        packageBalanceId: 'balance-alex-4x25',
       });
     }
   }
 
-  // --- Upcoming booking #2: Priya Nandakumar / 60-minute lesson, paid (booked by a parent) ---
-  const priyaSlots = generateAvailableSlots({
-    instructor: priya,
-    sessionType: lesson60,
-    recurringRules: demoRecurringAvailability,
-    exceptions: availabilityExceptions,
-    existingBookings: bookings,
-    now: referenceDate,
-  }).filter((slot) => new Date(slot.startUtc).getTime() >= referenceDate.getTime() + MIN_LEAD_MS);
-  if (priyaSlots[1]) {
+  // --- Upcoming booking #2: Nora / 25-minute lesson, paid (booked by a parent) ---
+  const noraSlots = upcomingSlots(nora, lesson25);
+  if (noraSlots[1]) {
     const result = confirmBooking({
-      instructor: priya,
-      sessionType: lesson60,
+      instructor: nora,
+      sessionType: lesson25,
       recurringRules: demoRecurringAvailability,
       exceptions: availabilityExceptions,
       existingBookings: bookings,
-      slot: priyaSlots[1],
+      slot: noraSlots[1],
       studentId: 'student-jordan',
-      meetingProvider: 'google_meet',
+      meetingProvider: 'zoom',
       studentNotes: 'Mia is preparing for her school Chinese speaking test.',
       now: referenceDate,
     });
     if (result.ok) {
-      const order = paidOrder('order-jordan-priya', 'CO-JP0001', 'student-jordan', 'lesson-60', result.booking.id, 5200, nowIso);
+      const order = paidOrder('order-jordan-nora', 'CO-JN0001', 'student-jordan', 'lesson-25', result.booking.id, 1499, nowIso);
       orders.push(order);
       payments.push(succeededPayment(order));
-      bookings.push({ ...result.booking, ...v3Fields('lesson-60', 'google_meet', miaLearner, nowIso), paymentMode: 'paid', orderId: order.id });
+      bookings.push({ ...result.booking, ...v3Fields('lesson-25', 'zoom', miaLearner, nowIso), paymentMode: 'paid', orderId: order.id });
     }
   }
 
-  // --- Cancelled booking: David Okafor / Trial lesson, refund under review -----
-  const davidSlots = generateAvailableSlots({
-    instructor: david,
-    sessionType: trial30,
+  // --- Cancelled booking: Nora / Trial lesson, refund under review -------------
+  // Alex's trial was confirmed and then cancelled, so Alex has used the one trial allowed.
+  const trialSlots = generateAvailableSlots({
+    instructor: nora,
+    sessionType: trial25,
     recurringRules: demoRecurringAvailability,
     exceptions: availabilityExceptions,
     existingBookings: bookings,
     now: referenceDate,
   });
-  if (davidSlots[0]) {
+  if (trialSlots[0]) {
     const result = confirmBooking({
-      instructor: david,
-      sessionType: trial30,
+      instructor: nora,
+      sessionType: trial25,
       recurringRules: demoRecurringAvailability,
       exceptions: availabilityExceptions,
       existingBookings: bookings,
-      slot: davidSlots[0],
+      slot: trialSlots[0],
       studentId: 'student-alex',
       meetingProvider: 'zoom',
       now: referenceDate,
     });
     if (result.ok) {
-      const order = { ...paidOrder('order-alex-david', 'CO-AD0001', 'student-alex', 'trial-lesson', result.booking.id, 1500, nowIso), status: 'refund_pending' as const };
+      const order = { ...paidOrder('order-alex-trial', 'CO-AT0001', 'student-alex', 'trial-lesson', result.booking.id, 399, nowIso), status: 'refund_pending' as const };
       orders.push(order);
       payments.push(succeededPayment(order));
       bookings.push({
         ...result.booking,
-        ...v3Fields('trial-lesson', 'google_meet', alexLearner, nowIso),
+        ...v3Fields('trial-lesson', 'zoom', alexLearner, nowIso),
         paymentMode: 'paid',
         orderId: order.id,
         status: 'cancelled',
@@ -251,78 +245,77 @@ export function createSeedData(referenceDate: Date = new Date()): AppData {
     }
   }
 
-  // --- Fully-booked demo slot: Liang Wu's one-off Monday evening window -------
-  const liangSlots = generateAvailableSlots({
-    instructor: liang,
-    sessionType: lesson30,
+  // --- Fully-booked demo slot: Dan's one-off Monday evening window ------------
+  const danSlots = generateAvailableSlots({
+    instructor: dan,
+    sessionType: lesson25,
     recurringRules: demoRecurringAvailability,
     exceptions: availabilityExceptions,
     existingBookings: bookings,
     now: referenceDate,
   });
-  // The extra-hours window is exactly one session long, so there is exactly
-  // one generated slot for that date/session-type combination.
-  const liangTargetSlot = liangSlots.find((slot) => {
-    return new Date(slot.startUtc).getTime() === zonedWallTimeToUtc(liangFullyBookedDate, '19:00', liang.timezone).getTime();
+  // The extra-hours window is exactly one lesson long, so it yields exactly one slot.
+  const danTargetSlot = danSlots.find((slot) => {
+    return new Date(slot.startUtc).getTime() === zonedWallTimeToUtc(danFullyBookedDate, '19:00', dan.timezone).getTime();
   });
-  if (liangTargetSlot) {
+  if (danTargetSlot) {
     const result = confirmBooking({
-      instructor: liang,
-      sessionType: lesson30,
+      instructor: dan,
+      sessionType: lesson25,
       recurringRules: demoRecurringAvailability,
       exceptions: availabilityExceptions,
       existingBookings: bookings,
-      slot: liangTargetSlot,
+      slot: danTargetSlot,
       studentId: 'student-jordan',
-      meetingProvider: 'zoom',
+      meetingProvider: 'google_meet',
       now: referenceDate,
     });
     if (result.ok) {
-      const order = paidOrder('order-jordan-liang', 'CO-JL0001', 'student-jordan', 'lesson-30', result.booking.id, 2800, nowIso);
+      const order = paidOrder('order-jordan-dan', 'CO-JD0001', 'student-jordan', 'lesson-25', result.booking.id, 1499, nowIso);
       orders.push(order);
       payments.push(succeededPayment(order));
-      bookings.push({ ...result.booking, ...v3Fields('lesson-30', 'zoom', miaLearner, nowIso), paymentMode: 'paid', orderId: order.id });
+      bookings.push({ ...result.booking, ...v3Fields('lesson-25', 'google_meet', miaLearner, nowIso), paymentMode: 'paid', orderId: order.id });
     }
   }
 
-  // --- Completed (past) booking: Liang Wu / 45-minute lesson with a package credit ---
+  // --- Completed (past) booking: Dan / 25-minute lesson with a package credit ---
   const pastStart = new Date(referenceDate.getTime() - 4 * DAY_MS);
-  const pastEnd = new Date(pastStart.getTime() + lesson45.durationMinutes * 60 * 1000);
+  const pastEnd = new Date(pastStart.getTime() + lesson25.durationMinutes * 60 * 1000);
   bookings.push({
-    id: 'booking-past-liang',
-    instructorId: liang.id,
+    id: 'booking-past-dan',
+    instructorId: dan.id,
     studentId: 'student-alex',
-    sessionTypeId: lesson45.id,
+    sessionTypeId: lesson25.id,
     startAtUtc: pastStart.toISOString(),
     endAtUtc: pastEnd.toISOString(),
     status: 'completed',
     meetingProvider: 'google_meet',
     meetingUrl: null,
     studentNotes: 'Reviewed travel vocabulary.',
-    ...v3Fields('lesson-45', 'google_meet', alexLearner, pastStart.toISOString()),
+    ...v3Fields('lesson-25', 'google_meet', alexLearner, pastStart.toISOString()),
     paymentMode: 'package_credit',
-    packageBalanceId: 'balance-alex-5x45',
+    packageBalanceId: 'balance-alex-4x25',
     createdAt: pastStart.toISOString(),
     updatedAt: pastStart.toISOString(),
   });
 
-  // --- Alex's 5-lesson package: bought 10 days ago, two credits used ----------------
+  // --- Alex's 4-lesson package: bought 10 days ago, two credits used ----------------
   const purchasedAt = new Date(referenceDate.getTime() - 10 * DAY_MS).toISOString();
-  const packageOrder = paidOrder('order-alex-package', 'CO-AP0001', 'student-alex', 'package-5x45', 'booking-past-liang', 18500, purchasedAt, 'package');
+  const packageOrder = paidOrder('order-alex-package', 'CO-AP0001', 'student-alex', 'package-4x25', 'booking-past-dan', 5599, purchasedAt, 'package');
   orders.push(packageOrder);
   payments.push(succeededPayment(packageOrder));
   const packageBalances: PackageCreditBalance[] = [
     {
-      id: 'balance-alex-5x45',
+      id: 'balance-alex-4x25',
       studentId: 'student-alex',
-      packageCourseId: 'package-5x45',
+      packageCourseId: 'package-4x25',
       orderId: packageOrder.id,
-      totalCredits: 5,
+      source: 'purchase',
+      totalCredits: 4,
       redemptions: bookings
-        .filter((b) => b.packageBalanceId === 'balance-alex-5x45')
+        .filter((b) => b.packageBalanceId === 'balance-alex-4x25')
         .map((b) => ({ bookingId: b.id, status: 'consumed' as const, at: b.createdAt })),
       purchasedAt,
-      expiresAt: new Date(new Date(purchasedAt).getTime() + 90 * DAY_MS).toISOString(),
     },
   ];
 

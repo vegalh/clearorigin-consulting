@@ -13,13 +13,14 @@ export function CoursePrice({ course, currency = 'USD' }: { course: Course; curr
   return (
     <div>
       <p className="font-serif text-2xl font-medium text-co-ink">{formatMoney(primary)}</p>
-      <p className="text-xs text-co-muted">
-        {m.common.demoPrice}
-        {perLesson && <> · {m.common.perLesson(formatMoney(perLesson))}</>}
-        {others.map((c) => (
-          <span key={c}> · {m.common.also(formatMoney(coursePrice(course, c)!))}</span>
-        ))}
-      </p>
+      {(perLesson || others.length > 0) && (
+        <p className="text-xs text-co-muted">
+          {[
+            ...(perLesson ? [m.common.perLesson(formatMoney(perLesson))] : []),
+            ...others.map((c) => m.common.also(formatMoney(coursePrice(course, c)!))),
+          ].join(' · ')}
+        </p>
+      )}
     </div>
   );
 }

@@ -20,6 +20,9 @@ export function InstructorsPage() {
     return Array.from(set).sort();
   }, [data.instructors]);
 
+  // Learner-group filtering needs profile data the teachers haven't supplied yet; hide it until someone has it.
+  const hasLearnerGroups = data.instructors.some((instructor) => instructor.approach?.learnerGroups.length);
+
   const filteredInstructors = useMemo(
     () =>
       data.instructors.filter(
@@ -40,7 +43,8 @@ export function InstructorsPage() {
           </p>
         </div>
 
-        <div className="grid w-full grid-cols-1 gap-3 sm:w-auto sm:grid-cols-2">
+        <div className={`grid w-full grid-cols-1 gap-3 sm:w-auto ${hasLearnerGroups ? 'sm:grid-cols-2' : ''}`}>
+          {hasLearnerGroups && (
           <div className="flex items-center gap-3">
             <label htmlFor="group-filter" className="w-16 shrink-0 text-xs font-medium text-co-muted sm:w-auto">
               {m.instructors.learnerFilter}
@@ -59,6 +63,7 @@ export function InstructorsPage() {
               ))}
             </Select>
           </div>
+          )}
           <div className="flex items-center gap-3">
             <label htmlFor="language-filter" className="w-16 shrink-0 text-xs font-medium text-co-muted sm:w-auto">
               {m.instructors.languageFilter}

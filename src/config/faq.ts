@@ -103,6 +103,32 @@ export const faqSections: FaqSection[] = [
     ],
   },
   {
+    id: 'rewards',
+    title: 'Prices & rewards',
+    items: [
+      {
+        question: 'How much do lessons cost?',
+        answer: 'Every lesson is 25 minutes. Trial lesson $3.99 (one per student), single lesson $14.99, 4-lesson package $55.99, 8-lesson package $107.99.',
+        status: 'confirmed',
+      },
+      {
+        question: 'Do I get anything for spending more?',
+        answer: 'Yes — every full $100 of cumulative spend earns one free 25-minute lesson, added to your lesson credits automatically. Refunded or cancelled orders do not count toward cumulative spend.',
+        status: 'confirmed',
+      },
+      {
+        question: 'How do referrals work?',
+        answer: 'Once you have made your first paid purchase, your referral code (in Account settings) becomes active. When a friend who signed up with your code or link has spent $100 in total, you receive a lesson voucher worth $14.99 — one 25-minute lesson.',
+        status: 'confirmed',
+      },
+      {
+        question: 'Can rewards be cashed out or passed on?',
+        answer: 'No. Free lessons and vouchers cannot be exchanged for cash, resold or transferred.',
+        status: 'confirmed',
+      },
+    ],
+  },
+  {
     id: 'cancellations',
     title: 'Cancellations & Refunds',
     items: [
