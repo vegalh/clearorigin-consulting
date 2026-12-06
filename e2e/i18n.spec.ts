@@ -21,7 +21,7 @@ test.describe('Chinese and English versions', () => {
     await expect(page.getByRole('heading', { name: '选择老师和时间' })).toBeVisible();
     await page.locator('label', { has: page.getByRole('radio') }).filter({ hasText: 'Amy' }).click();
     await expect(page.getByRole('heading', { name: 'Amy的可约时间' })).toBeVisible();
-    await page.locator('div.grid.grid-cols-3 button, div.grid.grid-cols-4 button').first().click();
+    await page.locator('div.slot-grid button').first().click();
     await page.getByRole('button', { name: '继续填写信息' }).click();
 
     await page.getByRole('button', { name: '继续付款' }).click();

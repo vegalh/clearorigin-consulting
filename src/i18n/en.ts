@@ -125,6 +125,7 @@ export const en = {
     portraitLabel: (name: string) => `Illustrated placeholder portrait for ${name}`,
   },
   slots: {
+    lessonLength: (minutes: number) => `Each time below is a ${minutes}-minute lesson.`,
     none: 'No openings for this session type right now. Try another session length, or check back soon.',
   },
   progress: {

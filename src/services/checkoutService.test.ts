@@ -359,7 +359,7 @@ describe('package credits', () => {
   });
 
   it('restores the credit on a cancellation with enough notice', () => {
-    const held = holdWithCredit(fixture().data, 200); // far enough out to have notice
+    const held = holdWithCredit(fixture().data, 100); // far enough out to have notice
     const confirmed = confirmWithCredit(held.bookingId, held.data, minutes(1));
     const booking = bookingIn(confirmed.data, held.bookingId);
     expect(previewCancellation(booking, confirmed.data, minutes(2)).outcome).toBe('credit_restored');
@@ -381,7 +381,7 @@ describe('package credits', () => {
 describe('cancellation & rescheduling of confirmed lessons', () => {
   const { course } = fixture();
 
-  async function confirmedLesson(slotIndex = 300) {
+  async function confirmedLesson(slotIndex = 150) {
     const { data, amy, course } = fixture();
     const slot = slotsFor(data, amy, course('lesson-25'))[slotIndex];
     const held = startCheckout({ courseId: 'lesson-25', instructorId: amy.id, slot, contact, learner, mode: 'paid' }, data, NOW);
@@ -507,13 +507,13 @@ describe('rewards: free lesson per $100, referral vouchers', () => {
   });
 
   it('does not count refunded or cancelled orders toward cumulative spend', async () => {
-    let { data } = await buy(fixture().data, contact, 'package-4x25', 300); // $55.99
+    let { data } = await buy(fixture().data, contact, 'package-4x25', 150); // $55.99
     let lesson;
-    ({ data, bookingId: lesson } = await buy(data, contact, 'lesson-25', 200)); // $70.98
+    ({ data, bookingId: lesson } = await buy(data, contact, 'lesson-25', 100)); // $70.98
     // Cancelling with notice opens a refund review, so that $14.99 stops counting.
     data = cancelConfirmedBooking(lesson, data, minutes(5)).data;
-    ({ data } = await buy(data, contact, 'lesson-25', 210));
-    ({ data } = await buy(data, contact, 'lesson-25', 220));
+    ({ data } = await buy(data, contact, 'lesson-25', 105));
+    ({ data } = await buy(data, contact, 'lesson-25', 110));
     // Counted: 55.99 + 14.99 + 14.99 = $85.97. (Had the refunded lesson counted, it would be $100.96.)
     expect(cumulativeSpendMinor(data, contact.id)).toBe(8597);
     expect(rewardsOf(data, contact.id, 'loyalty_reward')).toHaveLength(0);

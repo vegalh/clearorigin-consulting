@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 
-/** Time buttons rendered by SlotPicker (3 columns on phones, 4 on wider screens). */
-export const timeButtons = (page: Page) => page.locator('div.grid.grid-cols-3 button, div.grid.grid-cols-4 button');
+/** Time buttons rendered by SlotPicker. */
+export const timeButtons = (page: Page) => page.locator('div.slot-grid button');
 
 export async function pickFirstTime(page: Page) {
   await expect(timeButtons(page).first()).toBeVisible();
