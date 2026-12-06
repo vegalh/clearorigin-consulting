@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { fillSelfDetails, pickFirstTime, reachTrialCheckout, scheduleWith, signInAsInstructor, signOut } from './helpers';
+import { fillSelfDetails, pickFirstTime, reachTrialCheckout, scheduleWith, signInAsInstructor, signInAsStudent, signOut } from './helpers';
 
 test.describe('Checkout, holds and simulated payment', () => {
   test('a failed payment does not confirm; a retry succeeds', async ({ page }) => {
@@ -14,7 +14,7 @@ test.describe('Checkout, holds and simulated payment', () => {
     // Nothing confirmed yet: My Learning Space shows the checkout as in progress, not as a lesson.
     await page.getByRole('link', { name: 'My Learning Space' }).click();
     await expect(page.getByText(/checkout in progress/)).toBeVisible();
-    await expect(page.getByText('Trial Lesson with Maya Chen')).toHaveCount(0);
+    await expect(page.getByText('Trial Lesson with Amy')).toHaveCount(0);
 
     await page.getByRole('link', { name: 'Resume checkout' }).click();
     await page.getByLabel('Payment succeeds').check();
@@ -64,8 +64,8 @@ test.describe('Checkout, holds and simulated payment', () => {
   });
 
   test('a parent can book for a child with only the child’s first name', async ({ page }) => {
-    await page.goto('/book?course=lesson-30');
-    await scheduleWith(page, 'Liang Wu');
+    await page.goto('/book?course=lesson-25');
+    await scheduleWith(page, 'Nora');
     await page.getByText("My child (I'm the parent or guardian)").click();
     await page.getByLabel("Learner's first name or nickname").fill('Mia');
     await page.getByLabel('Parent or guardian name').fill('Jordan Example');
@@ -85,42 +85,56 @@ test.describe('Checkout, holds and simulated payment', () => {
 
     // The instructor sees the learner and the guardian without any payment details.
     await signOut(page);
-    await signInAsInstructor(page, 'Liang Wu');
+    await signInAsInstructor(page, 'Nora');
     await expect(page.getByText(/Mia · booked by Jordan Example \(guardian\)/)).toBeVisible();
     await expect(page.getByText('Card payment — Demo')).toHaveCount(0);
   });
 
-  test('paying in CNY offers the WeChat Pay and Alipay demos', async ({ page }) => {
-    await page.goto('/book?course=lesson-45');
-    await scheduleWith(page, 'Priya Nandakumar');
+  test('prices are in USD only: no currency choice, and the single lesson costs $14.99', async ({ page }) => {
+    await page.goto('/book?course=lesson-25');
+    await scheduleWith(page, 'Nora');
     await fillSelfDetails(page);
-    await page.locator('label', { hasText: '¥280.00 CNY' }).click();
+    await expect(page.getByText('Pay in')).toHaveCount(0);
     await page.getByRole('button', { name: 'Continue to payment' }).click();
-
-    await expect(page.getByText('WeChat Pay — Demo')).toBeVisible();
-    await expect(page.getByText('Alipay — Demo')).toBeVisible();
-    await page.getByText('WeChat Pay — Demo').click();
-    await page.getByRole('button', { name: 'Pay ¥280.00 CNY (simulated)' }).click();
+    await page.getByRole('button', { name: 'Pay $14.99 USD (simulated)' }).click();
     await expect(page.getByRole('heading', { name: "You're all set." })).toBeVisible();
-    await expect(page.getByText(/¥280\.00 CNY · WeChat Pay — Demo/)).toBeVisible();
+  });
+
+  test('the trial lesson is limited to one per student', async ({ page }) => {
+    // Alex (seeded) already had a trial, so it is offered but locked.
+    await signInAsStudent(page);
+    await page.goto('/book');
+    await expect(page.getByText("You've already had your trial lesson")).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Choose Trial Lesson' })).toBeDisabled();
+
+    // Going straight to the trial URL is refused at checkout too.
+    await page.goto('/book?course=trial-lesson');
+    await scheduleWith(page, 'Amy');
+    await page.getByLabel('Current Chinese level').selectOption('beginner');
+    await page.getByLabel('Primary learning goal').selectOption('travel');
+    await page.getByRole('button', { name: 'Continue to payment' }).click();
+    await expect(page.getByRole('alert')).toContainText('limited to one per student');
   });
 
   test('buying a package grants credits, and a credit books a lesson without payment', async ({ page }) => {
     await page.goto('/courses');
-    await expect(page.getByText('$15.00 USD').first()).toBeVisible();
-    await page.getByRole('link', { name: 'Choose 5-Lesson Package' }).click();
-    await scheduleWith(page, 'Maya Chen');
+    await expect(page.getByText('$14.99 USD').first()).toBeVisible();
+    await page.getByRole('link', { name: 'Choose 4-Lesson Package' }).click();
+    await scheduleWith(page, 'Amy');
     await fillSelfDetails(page, 'Alex Johnson', 'alex.johnson@example.com');
     await page.getByRole('button', { name: 'Continue to payment' }).click();
-    await page.getByRole('button', { name: 'Pay $185.00 USD (simulated)' }).click();
+    await page.getByRole('button', { name: 'Pay $55.99 USD (simulated)' }).click();
     await expect(page.getByRole('heading', { name: "You're all set." })).toBeVisible();
-    await expect(page.getByText(/Package credits: 4 of 5 remaining/)).toBeVisible();
+    await expect(page.getByText(/Package credits: 3 of 4 remaining/)).toBeVisible();
 
     await page.getByRole('link', { name: 'View my bookings' }).click();
-    await expect(page.getByRole('region', { name: 'Package credits' }).getByText('5-Lesson Package')).toHaveCount(2); // seeded + new
+    const credits = page.getByRole('region', { name: 'Lesson credits' });
+    await expect(credits.getByText('4-Lesson Package')).toHaveCount(2); // seeded + new
+    // Alex's spend just passed $100 ($55.99 + $55.99), which earns a free lesson.
+    await expect(credits.getByText('Free lesson (every $100 spent)')).toBeVisible();
 
-    await page.getByRole('link', { name: 'Book with a credit' }).last().click();
-    await scheduleWith(page, 'Priya Nandakumar');
+    await credits.getByRole('link', { name: 'Book with a credit' }).nth(1).click();
+    await scheduleWith(page, 'Nora');
     await page.getByLabel('Current Chinese level').selectOption('beginner');
     await page.getByLabel('Primary learning goal').selectOption('travel');
     await page.getByRole('button', { name: 'Continue to confirm' }).click();
@@ -128,11 +142,11 @@ test.describe('Checkout, holds and simulated payment', () => {
     await page.getByRole('button', { name: 'Confirm with 1 credit' }).click();
     await expect(page.getByRole('heading', { name: "You're all set." })).toBeVisible();
     await expect(page.getByText('Package credit', { exact: true })).toBeVisible();
-    await expect(page.getByText(/Package credits: 3 of 5 remaining/)).toBeVisible();
+    await expect(page.getByText(/Package credits: 2 of 4 remaining/)).toBeVisible();
   });
 
   test('a booked time is no longer offered to others while held', async ({ page }) => {
-    await page.goto('/book?course=trial-lesson&instructor=maya-chen');
+    await page.goto('/book?course=trial-lesson&instructor=amy');
     await pickFirstTime(page);
     const chosen = new URL(page.url()).searchParams.get('start');
     await page.getByRole('button', { name: 'Continue to details' }).click();
@@ -140,27 +154,32 @@ test.describe('Checkout, holds and simulated payment', () => {
     await page.getByRole('button', { name: 'Continue to payment' }).click();
     await expect(page.getByRole('heading', { name: 'Review and pay' })).toBeVisible();
 
-    await page.goto('/book?course=trial-lesson&instructor=maya-chen');
+    await page.goto('/book?course=trial-lesson&instructor=amy');
     await pickFirstTime(page);
     expect(new URL(page.url()).searchParams.get('start')).not.toBe(chosen);
   });
 });
 
 test.describe('Courses & FAQ', () => {
-  test('courses page shows trial, single lessons and packages with durations and demo prices', async ({ page }) => {
+  test('courses page shows trial, single lessons and packages with 25-minute durations, list prices and rewards', async ({ page }) => {
     await page.goto('/courses');
     await expect(page.getByRole('heading', { name: 'Courses & Pricing' })).toBeVisible();
     for (const heading of ['Trial lesson', 'Single lessons', 'Lesson packages']) {
       await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible();
     }
-    await expect(page.getByText('5 × 45 min')).toBeVisible();
-    await expect(page.getByText('$40.00 USD').first()).toBeVisible();
-    await expect(page.getByText(/Demo prices and formats/)).toBeVisible();
+    await expect(page.getByText('4 × 25 min')).toBeVisible();
+    await expect(page.getByText('8 × 25 min')).toBeVisible();
+    for (const price of ['$3.99 USD', '$14.99 USD', '$55.99 USD', '$107.99 USD']) {
+      await expect(page.getByText(price, { exact: true }).first()).toBeVisible();
+    }
+    await expect(page.getByText('25-minute one-on-one lessons · prices in USD')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Rewards & referrals' })).toBeVisible();
+    await expect(page.getByText('A free lesson for every $100')).toBeVisible();
   });
 
   test('FAQ explains procedures and flags draft policy', async ({ page }) => {
     await page.goto('/faq');
-    for (const heading of ['Lessons', 'Scheduling', 'Payments', 'Cancellations & Refunds']) {
+    for (const heading of ['Lessons', 'Scheduling', 'Payments', 'Prices & rewards', 'Cancellations & Refunds']) {
       await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible();
     }
     const refund = page.locator('details', { hasText: 'Can I receive a refund?' });

@@ -21,8 +21,9 @@ export function Portrait({ instructor, size = 'md', showLabel = false }: { instr
   if (instructor.photoUrl) {
     return (
       <img
-        src={instructor.photoUrl}
+        src={isLarge ? instructor.photoUrl : (instructor.avatarUrl ?? instructor.photoUrl)}
         alt={instructor.name}
+        style={isLarge && instructor.photoPosition ? { objectPosition: instructor.photoPosition } : undefined}
         className={isLarge ? 'aspect-[4/5] w-full rounded-co-lg object-cover' : `${avatarSizes[size]} rounded-full object-cover`}
       />
     );

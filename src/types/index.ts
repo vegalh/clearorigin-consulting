@@ -8,7 +8,7 @@
  */
 
 /** Bump this whenever the persisted shape changes and add a migration in services/migrations.ts. */
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 /** 0 = Sunday ... 6 = Saturday, matching `Date#getDay()`. */
 export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6;
@@ -23,7 +23,7 @@ export const WEEKDAY_LABELS: Record<Weekday, string> = {
   6: 'Saturday',
 };
 
-export type SessionDurationMinutes = 15 | 30 | 45 | 60;
+export type SessionDurationMinutes = 15 | 25 | 30 | 45 | 60;
 
 /** A schedulable lesson format — what the booking engine actually slots (an id + a duration). */
 export interface SessionType {
@@ -73,6 +73,8 @@ export interface Course {
   terms?: string[];
   /** Package-only: which single-lesson courses one credit can book. */
   redeemsCourseIds?: string[];
+  /** Each student may buy this course only once (the trial lesson). */
+  limitOnePerStudent?: boolean;
   status: ContentStatus;
 }
 
@@ -105,6 +107,10 @@ export interface Instructor {
   avatarColorClass: string;
   /** Real photograph URL — only set for verified instructors. */
   photoUrl?: string;
+  /** CSS object-position for the photo crop (defaults to centred). */
+  photoPosition?: string;
+  /** Square face crop for small round avatars (falls back to `photoUrl`). */
+  avatarUrl?: string;
   /** Optional intro video (never autoplayed). Unset → a labeled placeholder is shown. */
   introVideoUrl?: string;
   languages: string[];
@@ -119,7 +125,8 @@ export interface Instructor {
   courseIds?: string[];
   /** v1 field: session types offered on the profile's quick-availability picker. */
   sessionTypeIds: string[];
-  isDemo: true;
+  /** True for invented demo profiles; false for real ClearOrigin teachers. */
+  isDemo: boolean;
 }
 
 export interface RecurringAvailability {
@@ -150,6 +157,9 @@ export interface Student {
   id: string;
   fullName: string;
   email: string;
+  /** The existing customer who referred this student (set only when the account is created). */
+  referredByStudentId?: string;
+  referredAt?: string;
 }
 
 export type ChineseLevel = 'complete_beginner' | 'beginner' | 'intermediate' | 'advanced' | 'heritage' | 'not_sure';
@@ -278,11 +288,25 @@ export interface CreditRedemption {
   at: string;
 }
 
+/**
+ * Where a credit balance came from: a purchased package, the free lesson for
+ * every 100 of cumulative spend, or a referral voucher.
+ */
+export type CreditSource = 'purchase' | 'loyalty_reward' | 'referral_reward';
+
 export interface PackageCreditBalance {
   id: string;
   studentId: string;
+  /** Purchased package course; for rewards, the lesson course the credit books. */
   packageCourseId: string;
+  /** Purchase order; empty for rewards (nothing was paid). */
   orderId: string;
+  /** Absent on records from before rewards existed, which are purchases. */
+  source?: CreditSource;
+  /** Overrides the package's own `redeemsCourseIds` (used by rewards). */
+  redeemsCourseIds?: string[];
+  /** Referral vouchers: the referred student whose spend earned it (one voucher per referred student). */
+  referredStudentId?: string;
   totalCredits: number;
   redemptions: CreditRedemption[];
   purchasedAt: string;

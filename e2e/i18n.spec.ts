@@ -19,8 +19,8 @@ test.describe('Chinese and English versions', () => {
   test('a full booking can be completed in Chinese', async ({ page }) => {
     await page.goto('/book?course=trial-lesson&lang=zh');
     await expect(page.getByRole('heading', { name: '选择老师和时间' })).toBeVisible();
-    await page.locator('label', { has: page.getByRole('radio') }).filter({ hasText: '陈美雅' }).click();
-    await expect(page.getByRole('heading', { name: '陈美雅的可约时间' })).toBeVisible();
+    await page.locator('label', { has: page.getByRole('radio') }).filter({ hasText: 'Amy' }).click();
+    await expect(page.getByRole('heading', { name: 'Amy的可约时间' })).toBeVisible();
     await page.locator('div.grid.grid-cols-3 button, div.grid.grid-cols-4 button').first().click();
     await page.getByRole('button', { name: '继续填写信息' }).click();
 
@@ -35,7 +35,7 @@ test.describe('Chinese and English versions', () => {
 
     await expect(page.getByRole('heading', { name: '核对并付款' })).toBeVisible();
     await expect(page.getByText('银行卡支付 — 演示')).toBeVisible();
-    await page.getByRole('button', { name: '支付 $15.00 USD（模拟）' }).click();
+    await page.getByRole('button', { name: '支付 $3.99 USD（模拟）' }).click();
     await expect(page.getByRole('heading', { name: '预约成功！' })).toBeVisible();
     await expect(page.getByText('已付款（模拟）')).toBeVisible();
     await expect(page.getByText(/\d+月\d+日 星期/).first()).toBeVisible();
@@ -44,8 +44,10 @@ test.describe('Chinese and English versions', () => {
   test('course, FAQ and status content is translated', async ({ page }) => {
     await page.goto('/courses?lang=zh');
     await expect(page.getByRole('heading', { level: 1, name: '课程与价格' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: '5 节课套餐' })).toBeVisible();
-    await expect(page.getByText('5 节 × 45 分钟')).toBeVisible();
+    await expect(page.getByRole('heading', { name: '4 节课套餐' })).toBeVisible();
+    await expect(page.getByText('4 节 × 25 分钟')).toBeVisible();
+    await expect(page.getByRole('heading', { name: '奖励与推荐' })).toBeVisible();
+    await expect(page.getByText('累计消费满 $100 赠送一节课')).toBeVisible();
 
     await page.goto('/faq');
     await expect(page.getByRole('heading', { name: '取消与退款' })).toBeVisible();

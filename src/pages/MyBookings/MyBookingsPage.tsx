@@ -5,7 +5,7 @@ import { useNow } from '@/hooks/useNow';
 import { Card } from '@/components/ui/Card';
 import { ButtonLink } from '@/components/ui/Button';
 import { blocksSlot } from '@/lib/scheduling';
-import { isBalanceExpired, remainingCredits, usedCredits } from '@/lib/checkout';
+import { creditSource, isBalanceExpired, redeemableCourseIds, remainingCredits, usedCredits } from '@/lib/checkout';
 import { useI18n } from '@/i18n/useI18n';
 import { BookingRow } from './BookingRow';
 
@@ -70,13 +70,15 @@ export function MyBookingsPage() {
             {m.learning.packageCredits}
           </h2>
           {balances.map((balance) => {
-            const pkg = data.courses.find((c) => c.id === balance.packageCourseId);
+            const redeemCourseId = redeemableCourseIds(balance, data.courses)[0];
+            const isReward = creditSource(balance) !== 'purchase';
             const remaining = remainingCredits(balance);
             const expired = isBalanceExpired(balance, now);
             return (
               <Card key={balance.id} className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">
-                  <p className="font-medium text-co-ink">{pkg ? loc.course(pkg).title : m.learning.lessonPackage}</p>
+                  <p className="font-medium text-co-ink">{loc.creditTitle(balance, data.courses)}</p>
+                  {isReward && <p className="text-xs text-co-muted">{m.rewards.rewardNote}</p>}
                   <dl className="mt-2 grid grid-cols-3 gap-4 text-center sm:text-left">
                     <div>
                       <dt className="text-xs text-co-muted">{m.learning.total}</dt>
@@ -97,9 +99,9 @@ export function MyBookingsPage() {
                     </p>
                   )}
                 </div>
-                {remaining > 0 && !expired && pkg?.redeemsCourseIds?.[0] && (
+                {remaining > 0 && !expired && redeemCourseId && (
                   <ButtonLink
-                    to={`/book?course=${pkg.redeemsCourseIds[0]}&mode=credit&balance=${balance.id}`}
+                    to={`/book?course=${redeemCourseId}&mode=credit&balance=${balance.id}`}
                     variant="secondary"
                     size="sm"
                     className="shrink-0"

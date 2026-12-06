@@ -1,5 +1,5 @@
 import { useContext, useMemo } from 'react';
-import type { ChineseLevel, Course, Instructor, LearnerGroupId, LearningGoal, PaymentMethodId, SessionType } from '@/types';
+import type { ChineseLevel, Course, Instructor, LearnerGroupId, LearningGoal, PackageCreditBalance, PaymentMethodId, SessionType } from '@/types';
 import { formatDisplayDate, formatDisplayTime, formatDisplayTimeRange, formatShortDate, formatShortWeekday } from '@/lib/dates/format';
 import { chineseLevelOptions, learnerGroupLabels, learningGoalOptions } from '@/config/learnerOptions';
 import { heroContent, howToBegin, learnerGroups, teachingPhilosophy } from '@/config/siteContent';
@@ -56,6 +56,13 @@ function buildHelpers(lang: Lang) {
         },
         approach: a && { ...a, philosophy: copy?.philosophy ?? a.philosophy, methods: copy?.methods ?? a.methods },
       };
+    },
+    /** What a credit balance is: the package bought, a free loyalty lesson, or a referral voucher. */
+    creditTitle(balance: PackageCreditBalance, courses: Course[]) {
+      if (balance.source === 'loyalty_reward') return m.rewards.loyaltyCredit;
+      if (balance.source === 'referral_reward') return m.rewards.referralCredit;
+      const pkg = courses.find((c) => c.id === balance.packageCourseId);
+      return pkg ? loc.course(pkg).title : m.learning.lessonPackage;
     },
     /** Name as the viewer should see it: Chinese name first in Chinese, romanized first in English. */
     instructorName(instructor: Instructor) {

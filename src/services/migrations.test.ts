@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { SCHEMA_VERSION } from '@/types';
 import { createSeedData } from '@/data/seed';
-import { migrateToLatest, migrateV1ToV2 } from './migrations';
+import { migrateToLatest, migrateV1ToV2, migrateV2ToV3 } from './migrations';
 import { BACKUP_KEY_PREFIX, STORAGE_KEY, storageService } from './storageService';
 
 /** A v1 snapshot exactly as the v1 app persisted it (no courses/orders/payments, v1 session types). */
@@ -56,23 +56,35 @@ describe('v1 → v2 migration', () => {
     expect(v2.instructors.every((i) => i.courseIds && i.courseIds.length > 0)).toBe(true);
   });
 
-  it('chains v1 → v3 and gives instructors sign-in emails', () => {
-    const result = migrateToLatest(v1Snapshot());
-    expect(result.ok && result.data.schemaVersion).toBe(SCHEMA_VERSION);
-    expect(result.ok && result.data.instructors.every((i) => i.email)).toBe(true);
-    expect(result.ok && result.data.bookings.map((b) => b.id)).toEqual(['v1-booking']);
-  });
-
-  it('migrates v2 data by refreshing instructor accounts and keeping everything else', () => {
+  it('v2 → v3 refreshes instructor accounts and keeps everything else', () => {
     const v2 = { ...createSeedData(new Date('2026-11-04T12:00:00Z')), schemaVersion: 2 };
     v2.instructors = v2.instructors.map(({ email: _e, ...rest }) => rest);
-    const result = migrateToLatest(JSON.parse(JSON.stringify(v2)));
+    const v3 = migrateV2ToV3(JSON.parse(JSON.stringify(v2)));
+    expect(v3.schemaVersion).toBe(3);
+    expect(v3.instructors.find((i) => i.id === 'amy')?.email).toBe('amy@instructors.example.com');
+    expect(v3.bookings).toEqual(v2.bookings);
+    expect(v3.packageBalances).toEqual(v2.packageBalances);
+  });
+
+  it('chains any old version to v4, re-seeding the new catalog and teachers but keeping custom students', () => {
+    const result = migrateToLatest(v1Snapshot());
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.migratedFrom).toBe(2);
-    expect(result.data.instructors.find((i) => i.id === 'maya-chen')?.email).toBe('maya.chen@instructors.example.com');
-    expect(result.data.bookings).toEqual(v2.bookings);
-    expect(result.data.packageBalances).toEqual(v2.packageBalances);
+    expect(result.migratedFrom).toBe(1);
+    expect(result.data.schemaVersion).toBe(SCHEMA_VERSION);
+    expect(result.data.instructors.map((i) => i.id)).toEqual(['amy', 'dan', 'nora']);
+    expect(result.data.courses.every((c) => c.durationMinutes === 25)).toBe(true);
+    // Old bookings point at teachers that no longer exist, so they are not carried over.
+    expect(result.data.bookings.some((b) => b.id === 'v1-booking')).toBe(false);
+    expect(result.data.students.map((s) => s.id)).toContain('student-custom');
+  });
+
+  it('migrates v3 data to v4', () => {
+    const v3 = { ...createSeedData(new Date('2026-11-04T12:00:00Z')), schemaVersion: 3 };
+    v3.students = [...v3.students, { id: 'student-mine', fullName: 'Mine', email: 'mine@example.com' }];
+    const result = migrateToLatest(JSON.parse(JSON.stringify(v3)));
+    expect(result.ok && result.migratedFrom).toBe(3);
+    expect(result.ok && result.data.students.find((s) => s.id === 'student-mine')).toBeDefined();
   });
 
   it('rejects unknown versions and corrupt shapes instead of guessing', () => {
@@ -89,7 +101,7 @@ describe('storageService', () => {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(v1Snapshot()));
     const loaded = storageService.load();
     expect(loaded.schemaVersion).toBe(SCHEMA_VERSION);
-    expect(loaded.bookings.some((b) => b.id === 'v1-booking')).toBe(true);
+    expect(loaded.students.some((s) => s.id === 'student-custom')).toBe(true);
     expect(JSON.parse(window.localStorage.getItem(STORAGE_KEY)!).schemaVersion).toBe(SCHEMA_VERSION);
     const backups = Object.keys(window.localStorage).filter((k) => k.startsWith(BACKUP_KEY_PREFIX));
     expect(backups).toHaveLength(1);

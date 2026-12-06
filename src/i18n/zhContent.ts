@@ -19,40 +19,32 @@ export interface CourseCopy {
 export const zhCourses: Record<string, CourseCopy> = {
   'trial-lesson': {
     title: '体验课',
-    description: '认识老师，聊聊你的学习目标，并在做决定前亲身体验一小段真实课程。',
+    description: '认识老师，聊聊你的学习目标，在做决定前亲身体验一节真实的 25 分钟课程。每位学生限一次。',
     includes: ['轻松的水平评估', '体验引导式对话', '推荐学习路径'],
   },
-  'lesson-30': {
-    title: '30 分钟课程',
-    description: '专注的一对一课程 —— 适合小学员，或养成规律的口语练习习惯。',
+  'lesson-25': {
+    title: '单节课',
+    description: '一节专注的 25 分钟一对一课程 —— 按你一周的安排随时预约。',
     includes: ['与老师一对一', '课后简短练习笔记'],
   },
-  'lesson-45': {
-    title: '45 分钟课程',
-    description: '有时间去听、去说、去改 —— 最平衡、最适合稳步进步的课程形式。',
-    includes: ['与老师一对一', '课程材料', '课后练习笔记'],
+  'package-4x25': {
+    title: '4 节课套餐',
+    description: '四节 25 分钟课程，和同一位或几位老师建立稳定的每周学习节奏。',
+    includes: ['4 个课时（每节 25 分钟）', '结账时预约第一节课', '其余课时随时预约'],
+    terms: ['只有课程确认时才会扣除课时。', '提前足够时间取消，课时将退回余额（条款草案）。', '课时不可兑换现金，不可转让给他人。'],
   },
-  'lesson-60': {
-    title: '60 分钟课程',
-    description: '完整的一节课，适合深入对话、阅读练习或系统复习。',
-    includes: ['与老师一对一', '课程材料', '课后详细练习笔记'],
-  },
-  'package-5x45': {
-    title: '5 节课套餐',
-    description: '五节 45 分钟课程，和同一位或几位老师建立稳定的每周学习节奏。',
-    includes: ['5 个课时（每节 45 分钟）', '结账时预约第一节课', '其余课时随时预约'],
-    terms: ['只有课程确认时才会扣除课时。', '课时自购买起 90 天内有效（条款草案）。', '提前足够时间取消，课时将退回余额（条款草案）。'],
-  },
-  'package-10x45': {
-    title: '10 节课套餐',
-    description: '十节 45 分钟课程，适合准备让中文成为每周固定习惯的学员。',
-    includes: ['10 个课时（每节 45 分钟）', '结账时预约第一节课', '其余课时随时预约'],
-    terms: ['只有课程确认时才会扣除课时。', '课时自购买起 180 天内有效（条款草案）。', '提前足够时间取消，课时将退回余额（条款草案）。'],
+  'package-8x25': {
+    title: '8 节课套餐',
+    description: '八节 25 分钟课程，适合准备让中文成为每周固定习惯的学员。',
+    includes: ['8 个课时（每节 25 分钟）', '结账时预约第一节课', '其余课时随时预约'],
+    terms: ['只有课程确认时才会扣除课时。', '提前足够时间取消，课时将退回余额（条款草案）。', '课时不可兑换现金，不可转让给他人。'],
   },
 };
 
 /** Legacy v1 session types, shown on bookings made before courses existed. */
 export const zhSessionTypes: Record<string, string> = {
+  'trial-25': '体验课',
+  'lesson-25': '25 分钟课程',
   'trial-30': '体验课',
   'lesson-30': '30 分钟课程',
   'lesson-45': '45 分钟课程',
@@ -76,55 +68,23 @@ export interface InstructorCopy {
   methods: string[];
 }
 
+const teacherCopy = (name: string): InstructorCopy => ({
+  title: '中文老师',
+  bio: `${name}老师在线教授一对一 25 分钟中文课程。完整介绍即将上线。`,
+  specialties: ['一对一中文'],
+  languages: ['普通话', '英语'],
+  education: [],
+  certifications: [],
+  credentials: [],
+  experience: [],
+  philosophy: '',
+  methods: [],
+});
+
 export const zhInstructors: Record<string, InstructorCopy> = {
-  'maya-chen': {
-    title: '中文会话教练',
-    bio: '美雅围绕学员真正想聊的话题设计课程，从引导式提问逐步过渡到自然自由的对话。',
-    specialties: ['中文会话', '发音与声调'],
-    languages: ['普通话', '英语'],
-    education: ['汉语国际教育硕士（演示）'],
-    certifications: ['国际中文教师证书（演示）'],
-    credentials: ['普通话水平测试一级甲等（演示）'],
-    experience: ['成人夜校课程', '一对一在线辅导'],
-    philosophy: '先建立信心。开口说话感到安心时，准确度自然会提高。',
-    methods: ['任务型对话', '在真实短语中练习声调', '简短的课后回顾笔记'],
-  },
-  'david-okafor': {
-    title: '职场中文教练',
-    bio: '大卫在上海工作了十年，帮助职场人士自信地用中文开会、寒暄和做演示。',
-    specialties: ['商务中文', '会议与演示'],
-    languages: ['英语', '普通话', '法语'],
-    education: ['中国研究学士（演示）'],
-    certifications: ['HSK 六级（演示）', '商务汉语考试高级（演示）'],
-    credentials: ['企业语言培训师（演示）'],
-    experience: ['企业语言培训项目', '面试准备'],
-    philosophy: '学周一早上就用得上的中文。',
-    methods: ['真实职场情景角色扮演', '可长期使用的短语库', '录音反馈'],
-  },
-  'priya-nandakumar': {
-    title: '学校中文与 HSK 教练',
-    bio: '李雅以清晰的结构和耐心，陪伴备考学校考试或 HSK 的青少年和成人，同时不失对话的乐趣。',
-    specialties: ['HSK 备考', '阅读与写作'],
-    languages: ['英语', '普通话', '印地语'],
-    education: ['语言教育硕士（演示）'],
-    certifications: ['HSK 考官培训（演示）'],
-    credentials: ['中学中文教师（演示）'],
-    experience: ['中学课堂教学', 'HSK 1–5 级备考'],
-    philosophy: '结构清晰，每节课都有小进步，加上满满的鼓励。',
-    methods: ['分级阅读', '汉字故事', '考试题型口语练习'],
-  },
-  'liang-wu': {
-    title: '少儿与华裔中文老师',
-    bio: '吴亮用故事、儿歌和短视频，帮助孩子和华裔学员自然地开口说中文，并在家里也爱上中文。',
-    specialties: ['少儿中文', '华裔中文'],
-    languages: ['普通话', '英语'],
-    education: ['小学教育学士（演示）'],
-    certifications: ['少儿中文教学证书（演示）'],
-    credentials: ['周末中文学校主讲老师（演示）'],
-    experience: ['周末中文学校', '6–12 岁在线课程'],
-    philosophy: '孩子在玩中学得最好，家庭一起学效果最好。',
-    methods: ['绘本阅读', '儿歌与童谣', '适合家长的练习建议'],
-  },
+  amy: teacherCopy('Amy '),
+  dan: teacherCopy('Dan '),
+  nora: teacherCopy('Nora '),
 };
 
 export const zhLanguages: Record<string, string> = {
@@ -217,6 +177,16 @@ export const zhFaqSections: FaqSection[] = [
       { question: '接受哪些支付方式？', answer: '计划为国际学员提供银行卡支付，并在 ClearOrigin 符合资格的情况下提供微信支付和支付宝。本原型中的所有支付方式都是模拟的 —— 不会产生真实扣款，也不会收集支付信息。', status: 'proposed' },
       { question: '可以购买套餐吗？', answer: '可以。套餐一次提供多个课时。结账时预约第一节课，只有课程确认时才会扣除课时。', status: 'proposed' },
       { question: '如果付款失败怎么办？', answer: '课程不会被确认，也不会扣费。在保留时间内你可以重试或换一种支付方式；保留时间结束后，这个时间会释放给其他人。', status: 'confirmed' },
+    ],
+  },
+  {
+    id: 'rewards',
+    title: '价格与奖励',
+    items: [
+      { question: '课程价格是多少？', answer: '每节课 25 分钟。体验课 $3.99（每位学生限一次），单节课 $14.99，4 节课套餐 $55.99，8 节课套餐 $107.99。', status: 'confirmed' },
+      { question: '累计消费有什么奖励？', answer: '累计实际消费每满 $100，赠送一节 25 分钟课程，自动加入你的课时。退款、取消订单的金额不计入累计消费。', status: 'confirmed' },
+      { question: '推荐好友怎么算？', answer: '老客户完成首次付费购买后推荐码生效。被推荐的新学员注册时填写推荐码（或通过推荐链接注册），其累计实际消费达到 $100 后，推荐人获得一张价值 $14.99 的课程抵用券。', status: 'confirmed' },
+      { question: '奖励可以兑现或转让吗？', answer: '不可以。赠送课程和抵用券不可兑换现金，不可转售或转让。', status: 'confirmed' },
     ],
   },
   {

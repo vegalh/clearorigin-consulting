@@ -7,28 +7,46 @@ import type { SessionType } from '@/types';
  */
 export const demoSessionTypes: SessionType[] = [
   {
+    id: 'trial-25',
+    name: 'Trial Lesson',
+    durationMinutes: 25,
+    description: 'A first lesson to meet a teacher and experience the teaching approach.',
+  },
+  {
+    id: 'lesson-25',
+    name: '25-minute Lesson',
+    durationMinutes: 25,
+    description: 'A focused one-on-one Chinese lesson.',
+  },
+
+  // --- V3 formats (before 25-minute lessons): kept only so older records still resolve ---
+  {
     id: 'trial-30',
     name: 'Trial Lesson',
     durationMinutes: 30,
     description: 'A first lesson to meet an instructor and experience the teaching approach.',
+    legacy: true,
   },
   {
     id: 'lesson-30',
     name: '30-minute Lesson',
     durationMinutes: 30,
     description: 'A focused one-on-one Chinese lesson.',
+    legacy: true,
   },
   {
     id: 'lesson-45',
     name: '45-minute Lesson',
     durationMinutes: 45,
     description: 'A one-on-one Chinese lesson with time for practice and review.',
+    legacy: true,
   },
   {
     id: 'lesson-60',
     name: '60-minute Lesson',
     durationMinutes: 60,
     description: 'A full one-on-one Chinese lesson for deeper practice.',
+    legacy: true,
   },
 
   // --- v1 formats: kept only so bookings saved by v1 still resolve ---------------

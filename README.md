@@ -4,15 +4,18 @@ An interactive, locally-runnable prototype of a booking experience for
 **[ClearOrigin Consulting](https://clearoriginconsulting.com)**, a real
 Chinese-language conversation-practice business. It demonstrates what
 students, parents and instructors could do with self-serve booking: exploring
-courses and demo pricing, browsing instructor qualifications, a course-first
+courses and pricing, browsing teacher profiles, a course-first
 booking flow (Course → Schedule → Details → Payment → Confirmation) with
-temporary holds and a **simulated** checkout, package credits, managing /
+temporary holds and a **simulated** checkout, package credits, loyalty and
+referral rewards, managing /
 rescheduling / cancelling lessons, an FAQ, and an instructor Teaching Studio
 with separate booking and payment status.
 
-> **This is a prototype, not a production app.** All instructors, courses,
-> pricing, policies and bookings are fictional or draft demo data stored only
-> in your browser's `localStorage`. Payments are simulated (no payment details
+> **This is a prototype, not a production app.** Teacher names and photos
+> (Amy, Dan, Nora), the course catalog, prices and the rewards program are
+> ClearOrigin's own; teacher schedules, sample students and bookings are demo
+> data, and cancellation terms marked as drafts still await confirmation. All
+> data is stored only in your browser's `localStorage`. Payments are simulated (no payment details
 > are ever requested), no real meeting links are created, and holds only
 > protect a time slot within this browser. See
 > [docs/BOOKING_V3_PLAN.md](./docs/BOOKING_V3_PLAN.md) and
@@ -74,11 +77,35 @@ Then open the printed local URL (typically `http://localhost:5173`).
 
 ## Project structure
 
+## Pricing & rewards
+
+Every lesson is 25 minutes, one-on-one. Prices are in USD
+([src/data/courses.ts](./src/data/courses.ts)):
+
+| Course | Price |
+| --- | --- |
+| Trial lesson (one per student) | $3.99 |
+| Single lesson | $14.99 |
+| 4-lesson package | $55.99 |
+| 8-lesson package | $107.99 |
+
+Rewards ([src/config/rewardsPolicy.ts](./src/config/rewardsPolicy.ts)):
+
+- Every full $100 of cumulative spend earns one free 25-minute lesson.
+- A customer's referral code becomes active after their first paid purchase. When a
+  student who signed up with that code (on the sign-in form, or via a shared
+  `?ref=CODE` link) reaches $100 of spend, the referrer gets a $14.99 lesson voucher.
+- Rewards can't be exchanged for cash, resold or transferred. Refunded or cancelled
+  orders don't count toward cumulative spend.
+
+Teacher photos live in [public/instructors/](./public/instructors/) (full photo
+plus a square face crop for small avatars).
+
 ```
 src/
-  types/            Core TypeScript data model (schema v2)
-  config/            Editable copy, FAQ, learner options, and the draft booking policy
-  data/              Fictional demo instructors, courses, session types, availability, seed generator
+  types/            Core TypeScript data model (schema v4)
+  config/            Editable copy, FAQ, learner options, the draft booking policy, and the rewards policy
+  data/              Teachers (Amy, Dan, Nora), courses, session types, starting availability, seed generator
   lib/scheduling/    Timezone-aware booking engine (pure functions, fully unit-tested)
   lib/checkout/      Booking/order/payment state machine, money, credits, status labels
   lib/dates, lib/ics, lib/validation   Formatting, calendar export, form validation helpers

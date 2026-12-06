@@ -19,10 +19,13 @@ import {
   assertTransition,
   CHECKOUT_STATUSES,
   coursePrice,
+  hasUsedTrial,
   isBalanceRedeemable,
+  redeemableCourseIds,
   referenceFromId,
 } from '@/lib/checkout';
 import { methodsForCurrency } from './payments/methods';
+import { grantEarnedRewards } from './rewardsService';
 import type { PaymentRequest, PaymentResult } from './payments/types';
 
 /**
@@ -185,8 +188,9 @@ export function startCheckout(
     balance = data.packageBalances.find((b) => b.id === input.balanceId);
     if (!balance || balance.studentId !== input.contact.id) return fail(data, 'Package credits not found.');
     if (!isBalanceRedeemable(balance, now)) return fail(data, 'This package has no remaining credits, or it has expired.');
-    const pkg = data.courses.find((c) => c.id === balance!.packageCourseId);
-    if (!pkg?.redeemsCourseIds?.includes(course.id)) return fail(data, 'This package cannot be used for that course.');
+    if (!redeemableCourseIds(balance, data.courses).includes(course.id)) {
+      return fail(data, 'This package cannot be used for that course.');
+    }
   }
 
   if (!(instructor.courseIds ?? []).includes(course.id)) {
@@ -210,6 +214,11 @@ export function startCheckout(
       const released = cancelCheckout(existing.id, data, now, policy);
       if (released.ok) data = released.data;
     }
+  }
+
+  // The trial is once per student (checked after releasing this student's own stale hold above).
+  if (course.limitOnePerStudent && hasUsedTrial(data, input.contact.id, now)) {
+    return fail(data, 'The trial lesson is limited to one per student.');
   }
 
   // No two active reservations for the same student at overlapping times.
@@ -356,6 +365,7 @@ function grantPackage(data: AppData, order: Order, booking: Booking, now: Date):
     studentId: order.studentId,
     packageCourseId: course.id,
     orderId: order.id,
+    source: 'purchase',
     totalCredits: course.sessionCount ?? 1,
     redemptions: [{ bookingId: booking.id, status: 'consumed', at: now.toISOString() }],
     purchasedAt: now.toISOString(),
@@ -432,15 +442,15 @@ export function applyPaymentResult(
     meeting: { ...(live.meeting ?? { provider: live.meetingProvider, url: null }), status: 'pending_creation', url: null },
   });
 
-  return {
-    ok: true,
-    bookingStatus: 'confirmed',
-    data: {
-      ...data,
-      bookings: replace(data.bookings, confirmed),
-      orders: replace(data.orders, setOrderStatus(liveOrder, 'paid', now)),
-    },
+  data = {
+    ...data,
+    bookings: replace(data.bookings, confirmed),
+    orders: replace(data.orders, setOrderStatus(liveOrder, 'paid', now)),
   };
+  // A paid order may cross a loyalty step, or the referral threshold for whoever referred this student.
+  data = grantEarnedRewards(data, liveOrder.studentId, now);
+
+  return { ok: true, bookingStatus: 'confirmed', data };
 }
 
 // --- Package credit redemption ------------------------------------------------------

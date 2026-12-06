@@ -3,12 +3,12 @@ import { signInAsInstructor, signOut } from './helpers';
 
 test.describe('Instructor availability editing', () => {
   test('switching to instructor role and saving a new weekly slot shows up for students', async ({ page }) => {
-    // Instructors sign in to their own account (one-click demo account for Maya Chen).
+    // Instructors sign in to their own account (one-click demo account for Amy).
     await signInAsInstructor(page);
-    await page.getByRole('link', { name: 'Availability' }).click();
+    await page.getByRole('link', { name: 'Availability', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Availability' })).toBeVisible();
 
-    // Enable Sunday availability (likely off by default for Maya Chen's seed data).
+    // Enable Sunday availability (likely off by default for Amy's seed data).
     const sundayCheckbox = page.getByLabel('Sunday');
     const wasChecked = await sundayCheckbox.isChecked();
     if (!wasChecked) {
@@ -17,11 +17,11 @@ test.describe('Instructor availability editing', () => {
     await page.getByRole('button', { name: 'Save weekly schedule' }).click();
     await expect(page.getByText('Saved')).toBeVisible();
 
-    // Sign out and confirm Maya Chen's public profile now reflects the
+    // Sign out and confirm Amy's public profile now reflects the
     // updated weekly schedule (Sunday slots are present).
     await signOut(page);
-    await page.goto('/instructors/maya-chen');
-    await expect(page.getByRole('heading', { name: 'Maya Chen' })).toBeVisible();
+    await page.goto('/instructors/amy');
+    await expect(page.getByRole('heading', { name: 'Amy', exact: true })).toBeVisible();
 
     const dayButtons = page.locator('.no-scrollbar button');
     await expect(dayButtons.first()).toBeVisible();
@@ -45,7 +45,7 @@ test.describe('Instructor availability editing', () => {
 
   test('instructor can set a preferred meeting platform', async ({ page }) => {
     await signInAsInstructor(page);
-    await page.getByRole('link', { name: 'Availability' }).click();
+    await page.getByRole('link', { name: 'Availability', exact: true }).click();
     await page.getByText('Google Meet', { exact: true }).click();
     await page.getByRole('link', { name: 'Teaching Studio' }).click();
     await expect(page.getByRole('heading', { name: 'Meeting platform' }).locator('..').getByText('Google Meet')).toBeVisible();

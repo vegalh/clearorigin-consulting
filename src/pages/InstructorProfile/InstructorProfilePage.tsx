@@ -93,7 +93,7 @@ export function InstructorProfilePage() {
               <br />
               {m.profile.localTimezone(loc.timezone(instructor.timezone))}
             </p>
-            <p className="mt-3 text-[11px] text-co-muted">{m.profile.fictional}</p>
+            {instructor.isDemo && <p className="mt-3 text-[11px] text-co-muted">{m.profile.fictional}</p>}
           </Card>
 
           {qualifications && (

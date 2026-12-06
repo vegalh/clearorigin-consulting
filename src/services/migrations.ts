@@ -3,7 +3,7 @@ import { SCHEMA_VERSION } from '@/types';
 import { demoInstructors } from '@/data/instructors';
 import { demoSessionTypes } from '@/data/sessionTypes';
 import { demoCourses } from '@/data/courses';
-import { demoMeetingConfigurations } from '@/data/seed';
+import { createSeedData, demoMeetingConfigurations } from '@/data/seed';
 
 /** The v1 persisted shape (before courses, orders, payments and credits existed). */
 interface AppDataV1 {
@@ -67,6 +67,23 @@ export function migrateV2ToV3(v2: AppData): AppData {
   };
 }
 
+/**
+ * v3 → v4. The catalog moved to 25-minute lessons with new prices, and the
+ * fictional demo instructors were replaced by ClearOrigin's real teachers.
+ * Bookings, orders and credits from v3 all point at instructors and courses
+ * that no longer exist, so the demo data is re-seeded. Student accounts the
+ * user created are kept (without their old bookings). storageService keeps a
+ * backup of the raw pre-migration data.
+ */
+export function migrateV3ToV4(v3: AppData, now: Date = new Date()): AppData {
+  const fresh = createSeedData(now);
+  const known = new Set(fresh.students.map((s) => s.id));
+  const extraStudents = v3.students
+    .filter((s) => !known.has(s.id))
+    .map(({ id, fullName, email }) => ({ id, fullName, email }));
+  return { ...fresh, schemaVersion: 4, students: [...fresh.students, ...extraStudents] };
+}
+
 export type MigrationResult = { ok: true; data: AppData; migratedFrom?: number } | { ok: false; reason: string };
 
 /** Bring any known persisted version up to SCHEMA_VERSION. Unknown/corrupt shapes are rejected, never guessed at. */
@@ -78,18 +95,23 @@ export function migrateToLatest(raw: unknown): MigrationResult {
   const isV2Shape = (data: AppData) => Array.isArray(data.bookings) && Array.isArray(data.courses);
   if (version === SCHEMA_VERSION) {
     const data = raw as AppData;
-    if (!isV2Shape(data)) return { ok: false, reason: 'Corrupt v3 data.' };
+    if (!isV2Shape(data)) return { ok: false, reason: 'Corrupt v4 data.' };
     return { ok: true, data };
+  }
+  if (version === 3) {
+    const v3 = raw as AppData;
+    if (!isV2Shape(v3)) return { ok: false, reason: 'Corrupt v3 data.' };
+    return { ok: true, data: migrateV3ToV4(v3), migratedFrom: 3 };
   }
   if (version === 2) {
     const v2 = raw as AppData;
     if (!isV2Shape(v2)) return { ok: false, reason: 'Corrupt v2 data.' };
-    return { ok: true, data: migrateV2ToV3(v2), migratedFrom: 2 };
+    return { ok: true, data: migrateV3ToV4(migrateV2ToV3(v2)), migratedFrom: 2 };
   }
   if (version === 1) {
     const v1 = raw as AppDataV1;
     if (!Array.isArray(v1.bookings) || !Array.isArray(v1.students)) return { ok: false, reason: 'Corrupt v1 data.' };
-    return { ok: true, data: migrateV2ToV3(migrateV1ToV2(v1)), migratedFrom: 1 };
+    return { ok: true, data: migrateV3ToV4(migrateV2ToV3(migrateV1ToV2(v1))), migratedFrom: 1 };
   }
   return { ok: false, reason: `Unsupported schema version ${String(version)}.` };
 }
